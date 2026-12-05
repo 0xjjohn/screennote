@@ -791,6 +791,16 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),
 #fg .lstars .hv,#fg .lstars .ri{height:12px;align-items:center}
 #fg .lstars svg{width:10px;height:10px}
 #fg .lstars .stars{font-size:9.5px}
+.search{background:#fff!important;border:0!important;border-radius:6px!important;box-shadow:0 2px 0 #3a4650;color:#7b8d9a}
+.search input{order:1;color:#14181d!important;caret-color:#3a4650!important}
+.search input::placeholder{color:#7b8d9a!important}
+.search>button{order:2;color:#7b8d9a}
+.search>svg{order:3;color:#7b8d9a;flex:none}
+.search:focus-within{border:0!important;box-shadow:0 2px 0 var(--g)}
+.sbar .sbx{padding:0 12px 0 14px}
+.sbar .sbx svg{width:22px;height:22px}
+.sbar #sfl{width:44px;height:44px;flex:none}
+.ibtn.on,.back.on{color:var(--g)}
 </style>
 </head>
 <body>
@@ -1177,6 +1187,7 @@ const ST=[['multi','All'],['movie','Movies'],['tv','Series'],['person','People']
 const SS={q:'',type:'multi',page:0,total:1,items:[],seq:0,disc:null,log:false};
 function setLogMode(on){
   SS.log=!!on;
+  if(on&&SS.type==='person')SS.type='multi';
   const i=$('#sq');
   if(i)i.placeholder=on?'Search a movie or series to log':'Search';
   if(!on)return;
@@ -1189,14 +1200,37 @@ function enterLogSearch(){
   if(location.hash==='#/search'){showTab('search');const i=$('#sq');if(i)i.focus();}
   else location.hash='#/search';
 }
+const SF={year:'any',sort:'rel'};
+const searchGroups=()=>[
+  {k:'type',t:'Show',top:1,d:'multi',o:SS.log?[['multi','Films & series'],['movie','Films'],['tv','Series']]:[['multi','Everything'],['movie','Films'],['tv','Series'],['person','People']]},
+  {k:'sort',t:'Sort by',top:1,d:'rel',o:[['rel','Best match'],['new','Release date newest'],['old','Release date oldest'],['rate','Highest rated'],['pop','Most popular']]},
+  {k:'year',t:'Release year',d:'any',o:[['any','Any'],...Array.from({length:new Date().getFullYear()+2-1900},(_,i)=>{const y=String(new Date().getFullYear()+1-i);return [y,y];})]}
+];
+const searchActive=()=>SS.type!=='multi'||SF.year!=='any'||SF.sort!=='rel';
+function paintFilterBtn(){const b=$('#sfl');if(b)b.classList.toggle('on',searchActive());}
+function paintSearch(){
+  const box=$('#sres');if(!box)return;
+  const yr=r=>String(r.release_date||r.first_air_date||'').slice(0,4);
+  let a=SS.items.filter(x=>x.t==='person'||SF.year==='any'||yr(x.r)===SF.year);
+  if(SF.sort==='new')a=[...a].sort((x,y)=>(yr(y.r)||'0').localeCompare(yr(x.r)||'0'));
+  else if(SF.sort==='old')a=[...a].sort((x,y)=>(yr(x.r)||'9999').localeCompare(yr(y.r)||'9999'));
+  else if(SF.sort==='rate')a=[...a].sort((x,y)=>(y.r.vote_average||0)-(x.r.vote_average||0));
+  else if(SF.sort==='pop')a=[...a].sort((x,y)=>(y.r.popularity||0)-(x.r.popularity||0));
+  box.innerHTML=a.length?a.map(x=>rowHTML(x.r,x.t)).join('')+(SS.page<SS.total?`<button class="btn ghost" data-more="1">Show more</button>`:''):(SS.page<SS.total?`<button class="btn ghost" data-more="1">Show more</button>`:`<div class="empty"><b>No results</b>Try different words or another spelling.</div>`);
+}
 function initSearch(){
   const el=$('#tab-search');
-  el.innerHTML=`<div class="sbar"><button class="ibtn" id="sback" aria-label="Back">${I.arrow}</button><div class="search sbx">${I.search}<input id="sq" type="search" placeholder="Search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div><div id="sres"></div>`;
+  el.innerHTML=`<div class="sbar"><button class="ibtn" id="sback" aria-label="Back">${I.arrow}</button><div class="search sbx">${I.search}<input id="sq" type="search" placeholder="Search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></div><button class="ibtn" id="sfl" aria-label="Filter">${I.filter}</button></div><div id="sres"></div>`;
   const inp=$('#sq',el);
   const go=debounce(()=>doSearch(true),380);
   inp.addEventListener('input',()=>{SS.q=inp.value;go();});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){inp.blur();doSearch(true);}});
   $('#sback',el).addEventListener('click',()=>{inp.blur();location.hash='#/home';});
+  $('#sfl',el).addEventListener('click',()=>{
+    inp.blur();
+    if(SS.log&&SS.type==='person')SS.type='multi';
+    openFilter(searchGroups(),k=>k==='type'?SS.type:SF[k],(k,v)=>{if(k==='type')SS.type=v;else SF[k]=v;},{label:'Search',done:()=>{paintFilterBtn();if(SS.q.trim())doSearch(true);}});
+  });
   $('#sres',el).addEventListener('click',e=>{
     if(e.target.closest('[data-more]')){doSearch(false);return;}
     if(!SS.log)return;
@@ -1229,11 +1263,13 @@ async function doSearch(reset){
   else if(SS.page>=SS.total)return;
   const my=++SS.seq,type=SS.type;
   try{
-    const j=await tmdb('/search/'+type,{query:q,page:SS.page+1,include_adult:'false'});
+    const prm={query:q,page:SS.page+1,include_adult:'false'};
+    if(SF.year!=='any'){if(type==='movie')prm.year=SF.year;else if(type==='tv')prm.first_air_date_year=SF.year;}
+    const j=await tmdb('/search/'+type,prm);
     if(my!==SS.seq)return;
     SS.page++;SS.total=j.total_pages||1;
     SS.items=SS.items.concat(j.results.filter(r=>r.media_type!==undefined?(SS.log?['movie','tv']:['movie','tv','person']).includes(r.media_type):true).map(r=>({r,t:r.media_type||type})));
-    box.innerHTML=SS.items.length?SS.items.map(x=>rowHTML(x.r,x.t)).join('')+(SS.page<SS.total?`<button class="btn ghost" data-more="1">Show more</button>`:''):`<div class="empty"><b>No results</b>Try different words or another spelling.</div>`;
+    paintSearch();
   }catch(e){if(my===SS.seq)box.innerHTML=errBox();}
 }
 
@@ -1972,6 +2008,24 @@ $('#tab-diary').addEventListener('click',e=>{
 
 /* ================= PROFILE ================= */
 let libQ='',libSO=false,libFocus=false;
+const WF={type:'all',sort:'rel',dec:'all'};
+const wlGroups=()=>{
+  const decs=[...new Set(D.watchlist.map(x=>x.year).filter(Boolean).map(y=>y.slice(0,3)+'0s'))].sort().reverse();
+  return [
+    {k:'sort',t:'Sort by',top:1,d:'rel',o:[['rel','Release date newest'],['relo','Release date oldest'],['recent','Recently added'],['old','Oldest added'],['name','Name (A–Z)']]},
+    {k:'type',t:'Film/TV',d:'all',o:[['all','Any'],['movie','Films'],['tv','TV']]},
+    {k:'dec',t:'Decade',d:'all',o:[['all','Any'],...decs.map(y=>[y,y])]}
+  ];
+};
+const wlActive=()=>WF.type!=='all'||WF.sort!=='rel'||WF.dec!=='all';
+const wlList=()=>{
+  let l=D.watchlist.filter(x=>(WF.type==='all'||x.type===WF.type)&&(WF.dec==='all'||(x.year||'').slice(0,3)+'0s'===WF.dec));
+  if(WF.sort==='rel')l=byYear(l);
+  else if(WF.sort==='relo')l=[...l].sort((a,b)=>(a.year||'9999').localeCompare(b.year||'9999'));
+  else if(WF.sort==='old')l=[...l].reverse();
+  else if(WF.sort==='name')l=[...l].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  return l;
+};
 let libF={type:'all',sort:'rel',year:'all',src:'all',rel:'all',dec:'all',rating:'all',liked:'all',review:'all',rewatch:'all'};
 function filmsGroups(){
   const lib=library();
@@ -2223,6 +2277,7 @@ function renderMe(el,sub){
     else if(e.target.closest('[data-yr]')){yearPop(e.target.closest('[data-yr]'),libF.year,v=>{libF.year=v;draw();});}
     else if(e.target.closest('[data-act="fsearch"]')){libSO=!libSO;if(!libSO)libQ='';libFocus=libSO;draw();}
     else if(e.target.closest('#fsx')){libSO=false;libQ='';draw();}
+    else if(e.target.closest('[data-act="wfilter"]')){openFilter(wlGroups(),k=>WF[k],(k,v)=>{WF[k]=v;},{done:()=>draw()});}
     else if(e.target.closest('[data-act="filter"]')){openFilter(filmsGroups(),k=>libF[k],(k,v)=>{libF[k]=v;},{done:()=>draw()});}
     else if(ty){libF.type=ty.dataset.ty;draw();}
     else if(so){libF.sort=so.dataset.so;draw();}
@@ -2265,7 +2320,8 @@ function renderMe(el,sub){
       const l=filmsList();
       body=`<div style="height:calc(58px + var(--top))"></div>`+(libSO?`<div class="fsb"><div class="search">${I.search}<input id="fsi" type="search" placeholder="Search your films" autocomplete="off" value="${esc(libQ)}"><button id="fsx" aria-label="Close search">×</button></div></div>`:'')+`<div id="fgrid">${filmGrid(l)}</div>`;
     }else if(sub==='watchlist'){
-      body=D.watchlist.length?`<div class="grid">${byYear(D.watchlist).map(pc).join('')}</div>`:'<div class="empty"><b>Your watchlist is empty</b>Tap the bookmark on any movie to add it here.</div>';
+      const wl=wlList();
+      body=wl.length?`<div class="grid">${wl.map(pc).join('')}</div>`:(D.watchlist.length?'<div class="empty"><b>No matches</b>Try changing the filters.</div>':'<div class="empty"><b>Your watchlist is empty</b>Tap the bookmark on any movie to add it here.</div>');
     }else if(sub==='lists'){
       body=D.lists.length?D.lists.map(l=>`<a class="opt" href="#/me/lst-${l.id}"><div class="op-t"><b>${esc(l.name)}</b><small>${l.items.length} ${l.items.length===1?'title':'titles'}</small></div>${chev}</a>`).join(''):'<div class="empty"><b>No lists yet</b>Open a title, tap its poster and choose “Add to lists”.</div>';
     }else if(isList){
@@ -2279,7 +2335,7 @@ function renderMe(el,sub){
       body=rv.length?rv.map(l=>`<div class="rv"><a class="dpost" href="#/${l.item.type}/${l.item.id}">${posterImg(l.item.poster,l.item.title,'w154')}</a><div style="flex:1;min-width:0"><b>${esc(l.item.title)}</b> <small style="color:var(--mut)">${esc(l.item.year)}</small><div class="dmeta" style="margin-top:2px">${l.rating?starsHTML(l.rating):''}<small>${fmtDate(l.date)}</small></div>${l.spoiler?`<div class="spw" data-sp><div class="spt">Contains spoilers<small>Tap to read</small></div><p>${esc(l.review)}</p></div>`:`<p>${esc(l.review)}</p>`}</div><button class="ibtn" data-edit="${l.id}" aria-label="Edit">${I.edit}</button></div>`).join(''):'<div class="empty"><b>No reviews yet</b>Write a review on any movie and it will show up here.</div>';
     }
     const LL=isList?D.lists.find(x=>x.id===sub.slice(4)):null;
-    el.innerHTML=sub==='films'?`${backBtn}<button class="back mb s2" data-act="fsearch" aria-label="Search">${I.search}</button><button class="back mb" data-act="filter" aria-label="Filter">${I.filter}</button>${body}`:`${backBtn}<div class="lh">${isList?esc(LL?LL.name:'List'):ME_T[sub]}</div>${body}`;
+    el.innerHTML=sub==='films'?`${backBtn}<button class="back mb s2" data-act="fsearch" aria-label="Search">${I.search}</button><button class="back mb" data-act="filter" aria-label="Filter">${I.filter}</button>${body}`:`${backBtn}${sub==='watchlist'?`<button class="back mb${wlActive()?' on':''}" data-act="wfilter" aria-label="Filter">${I.filter}</button>`:''}<div class="lh">${isList?esc(LL?LL.name:'List'):ME_T[sub]}</div>${body}`;
     markSeen(el);
     if(sub==='films')watchMore();
     if(sub==='films'&&libSO&&libFocus){libFocus=false;const fi=$('#fsi',el);if(fi)fi.focus();}
