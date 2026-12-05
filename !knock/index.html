@@ -791,16 +791,18 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),
 #fg .lstars .hv,#fg .lstars .ri{height:12px;align-items:center}
 #fg .lstars svg{width:10px;height:10px}
 #fg .lstars .stars{font-size:9.5px}
-.search{background:#fff!important;border:0!important;border-radius:6px!important;box-shadow:0 2px 0 #3a4650;color:#7b8d9a}
-.search input{order:1;color:#14181d!important;caret-color:#3a4650!important}
-.search input::placeholder{color:#7b8d9a!important}
-.search>button{order:2;color:#7b8d9a}
-.search>svg{order:3;color:#7b8d9a;flex:none}
-.search:focus-within{border:0!important;box-shadow:0 2px 0 var(--g)}
-.sbar .sbx{padding:0 12px 0 14px}
+.search{background:#000!important;border:1px solid #262626!important;border-radius:12px!important;box-shadow:none!important;color:#e5e7eb;padding:0 18px}
+.search:focus-within{border:1px solid #262626!important;box-shadow:none!important}
+.search input{color:#fff!important;caret-color:#fff!important}
+.search input::placeholder{color:#8b97a8!important}
+.search>svg{color:#e5e7eb;flex:none}
+.search>button{color:#e5e7eb}
+.sbar .sbx{height:48px;padding:0 18px;gap:12px}
 .sbar .sbx svg{width:22px;height:22px}
 .sbar #sfl{width:44px;height:44px;flex:none}
-.ibtn.on,.back.on{color:var(--g)}
+.sbar #sfl{position:relative}
+.sbar #sfl.on::after{content:'';position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:#fff}
+.back.on{color:var(--g)}
 </style>
 </head>
 <body>
@@ -1183,7 +1185,7 @@ const skel=Array(12).fill('<div class="pc sk"></div>').join('');
 const secItems=(j,t)=>j.results.filter(r=>r.media_type!=='person'&&r.poster_path).map(r=>nrm(r,t||r.media_type));
 
 /* ================= SEARCH ================= */
-const ST=[['multi','All'],['movie','Movies'],['tv','Series'],['person','People']];
+const ST=[['multi','All'],['movie','Movies'],['tv','Series'],['person','Crew & cast']];
 const SS={q:'',type:'multi',page:0,total:1,items:[],seq:0,disc:null,log:false};
 function setLogMode(on){
   SS.log=!!on;
@@ -1202,7 +1204,7 @@ function enterLogSearch(){
 }
 const SF={year:'any',sort:'rel'};
 const searchGroups=()=>[
-  {k:'type',t:'Show',top:1,d:'multi',o:SS.log?[['multi','Films & series'],['movie','Films'],['tv','Series']]:[['multi','Everything'],['movie','Films'],['tv','Series'],['person','People']]},
+  {k:'type',t:'Show',top:1,d:'multi',o:SS.log?[['multi','Films & series'],['movie','Films'],['tv','Series']]:[['multi','Everything'],['movie','Films'],['tv','Series'],['person','Crew & cast']]},
   {k:'sort',t:'Sort by',top:1,d:'rel',o:[['rel','Best match'],['new','Release date newest'],['old','Release date oldest'],['rate','Highest rated'],['pop','Most popular']]},
   {k:'year',t:'Release year',d:'any',o:[['any','Any'],...Array.from({length:new Date().getFullYear()+2-1900},(_,i)=>{const y=String(new Date().getFullYear()+1-i);return [y,y];})]}
 ];
