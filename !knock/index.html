@@ -31,6 +31,7 @@ svg{width:22px;height:22px;flex:none}
 .tab{visibility:hidden;z-index:1;padding-bottom:24px}
 .tab.on{visibility:visible;z-index:2}
 .page{z-index:10;padding-bottom:30px;animation:in .18s ease}
+.page.os{z-index:60;bottom:0}
 @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* nav */
 #nav{position:fixed;bottom:0;left:0;right:0;max-width:640px;margin:0 auto;height:calc(var(--nav) + var(--safe));padding-bottom:var(--safe);background:rgba(10,10,10,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;z-index:30}
@@ -800,6 +801,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),
 .sbar .sbx{height:48px;padding:0 18px;gap:12px}
 .sbar .sbx svg{width:22px;height:22px}
 .lsh b,.ldt{font-family:"Times New Roman",Times,"Liberation Serif","Nimbus Roman",serif!important}
+#nav button{color:#c3ccd6}
+#nav button.on .ni{color:#3fb1f2}
+#nav .plb,#nav button.plb{color:var(--g)}
 .sbar #sfl{width:44px;height:44px;flex:none}
 .sbar #sfl{position:relative}
 .sbar #sfl.on::after{content:'';position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:#fff}
@@ -871,7 +875,7 @@ const I={
   clockplus:sv('<circle cx="11" cy="11" r="8"/><path d="M11 6.5V11l3 1.8"/><circle cx="18.5" cy="18.5" r="4" fill="#0d0d0d"/><path d="M18.5 16.6v3.8M16.6 18.5h3.8"/>'),
   plusc:sv('<circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>'),
   arrow:sv('<path d="M19 12H5M12 5l-7 7 7 7"/>'),
-  dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
   rew:sv('<path d="M20.5 11A8.5 8.5 0 006.2 5.6L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M3.5 13a8.5 8.5 0 0014.3 5.4l2.7-2.9"/><path d="M20.5 20.5v-5h-5"/>'),
   gear:sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'),
@@ -1000,7 +1004,10 @@ let toastT;
 function toast(m){}
 const iu=(sz,p)=>/^https?:/.test(p)?p:IMG+sz+p;
 const posterImg=(p,t,sz)=>p?`<img loading="lazy" src="${iu(sz||'w342',p)}" alt="${esc(t)}">`:`<div class="noimg">${esc(t)}</div>`;
-const pc=it=>`<a class="pc" href="#/${it.type}/${it.id}" data-key="${it.key}">${posterImg(it.poster,it.title)}<span class="seen">${I.check}</span></a>`;
+const rcGet2=k=>{try{const o=JSON.parse(localStorage.getItem('kadr_rc')||'{}'),e=o[k];return e&&Date.now()-e.t<6048e5?e.v:null;}catch(_){return null;}};
+const rcSet2=(k,v)=>{try{const o=JSON.parse(localStorage.getItem('kadr_rc')||'{}');o[k]={t:Date.now(),v};const ks=Object.keys(o);if(ks.length>150)ks.sort((a,b)=>o[a].t-o[b].t).slice(0,40).forEach(x=>delete o[x]);localStorage.setItem('kadr_rc',JSON.stringify(o));}catch(_){}};
+const artP=it=>{const a=D.art&&D.art[it.key];return (a&&a.p)||it.poster;};
+const pc=it=>`<a class="pc" href="#/${it.type}/${it.id}" data-key="${it.key}">${posterImg(artP(it),it.title)}<span class="seen">${I.check}</span></a>`;
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 1.8l3.2 6.9 7.5.9-5.5 5.2 1.4 7.5L12 18.5l-6.6 3.8 1.4-7.5L1.3 9.6l7.5-.9z"/></svg>';
 const starSpans=r=>[0,1,2,3,4].map(i=>`<span class="sx">${STAR}<b style="width:${Math.max(0,Math.min(2,r-i*2))*50}%">${STAR}</b></span>`).join('');
 const starsHTML=r=>`<span class="stars">${starSpans(r)}</span>`;
@@ -1030,7 +1037,8 @@ const fmtDate=s=>{if(!s)return '';const p=dateParts(s);return MONTHS[p.m-1].slic
 const runtime=m=>m?(m>=60?Math.floor(m/60)+'h '+(m%60?m%60+'m':''):m+'m'):'';
 
 /* ================= Sheets (with Android back support) ================= */
-const sheets=[];let ignorePop=0;
+const sheets=[];let ignorePop=0,navFromSheet=false;
+const topZ=()=>Math.max(50,...sheets.map(w=>+w.style.zIndex||50),...stack.map(x=>+x.el.style.zIndex||10));
 const FULLC=new Set(['','tall']);
 function openSheet(html,cls){
   const w=document.createElement('div');
@@ -1048,6 +1056,7 @@ function openSheet(html,cls){
   }
   w.innerHTML=`<div class="scrim"></div><div class="sheet ${sc}">${inner}</div>`;
   const fb=w.querySelector('.sheet.auto>[data-fpb]')||w.querySelector('.sheet.auto .lgp-h [data-fpb]');if(fb)fb.onclick=closeTop;
+  {const tp=stack[stack.length-1];if(tp&&tp.os)w.style.zIndex=topZ()+2;}
   $('#sheets').appendChild(w);
   $('.scrim',w).addEventListener('click',closeTop);
   sheets.push(w);
@@ -1069,17 +1078,17 @@ $('#sheets').addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#/"]');if(!a)return;
   e.preventDefault();
   const h=a.getAttribute('href');
-  if(sheets.length){
-    const rs=sheets.slice().reverse().find(s=>s._reopen);
-    if(rs&&stack.length){
-      const bd=rs.querySelector('.lgp-b'),st=bd?bd.scrollTop:0,fn=rs._reopen;
-      stack[stack.length-1].el._reopen=()=>fn(st);
-    }
-    closeAll();setTimeout(()=>{location.hash=h;},90);
-  }else location.hash=h;
+  /* Links inside sheets open as pages ON TOP of the sheet (the sheet stays alive underneath),
+     so Back always returns to exactly the same sheet with its scroll position. Tabs close the sheets first. */
+  const t0=h.replace(/^#\/?/,'').split('/')[0];
+  if(sheets.length&&TABS.includes(t0)){closeAll();setTimeout(()=>{location.hash=h;},90);}
+  else if(h!==location.hash){navFromSheet=true;location.hash=h;}
 });
 addEventListener('popstate',()=>{
   if(ignorePop){ignorePop--;return;}
+  if(navFromSheet){navFromSheet=false;return;}   // forward navigation started from a sheet link: keep the sheet
+  const top=stack[stack.length-1];
+  if(top&&top.os&&top.hash!==(location.hash||'#/home'))return;   // Back from a page that sits above a sheet: keep the sheet
   if(sheets.length){const w=sheets.pop();if(w._onclose)try{w._onclose();}catch(_){}w.remove();}
 });
 
@@ -1097,18 +1106,19 @@ function showTab(t){
 }
 function clearStack(){stack.forEach(s=>s.el.remove());stack=[];}
 function route(){
+  navFromSheet=false;
   const h=location.hash||'#/home';
   const [a,b]=h.replace(/^#\/?/,'').split('/');
   if(TABS.includes(a)){clearStack();showTab(a);return;}
   if((a==='movie'||a==='tv'||a==='person'||a==='me')&&b){
     if(stack.length&&stack[stack.length-1].hash===h)return;
     if(stack.length>=2&&stack[stack.length-2].hash===h){stack.pop().el.remove();const tp=stack[stack.length-1];if(tp&&tp.el._stale){tp.el._stale=false;if(tp.el._rerender)tp.el._rerender();}
-      if(tp&&tp.el._reopen){const f=tp.el._reopen;tp.el._reopen=null;f();}
       return;}
     const el=document.createElement('div');
-    el.className='page';
+    el.className='page'+(sheets.length?' os':'');
+    if(sheets.length)el.style.zIndex=topZ()+2;
     $('#overlays').appendChild(el);
-    stack.push({hash:h,el});
+    stack.push({hash:h,el,os:sheets.length>0});
     if(a==='person')renderPerson(el,b);else if(a==='me')renderMe(el,b);else renderTitle(el,a,b);
     return;
   }
@@ -1429,6 +1439,7 @@ function setPoster(key,poster){
 function syncArtDOM(key,poster){
   const i=key.indexOf('-'),type=key.slice(0,i),id=key.slice(i+1);
   if(poster){
+    ['w185','w342','w500'].forEach(z=>{const im=new Image();im.src=iu(z,poster);});
     document.querySelectorAll(`a[href="#/${type}/${id}"] img,[data-key="${key}"] img`).forEach(im=>{
       if(im.closest('.hero,.phero'))return;
       const m=/\/t\/p\/(w\d+)\//.exec(im.getAttribute('src')||'');
@@ -1736,18 +1747,7 @@ async function renderTitle(el,kind,id){
   };
   const ORDER=[['cast',I.users],['crew',I.clap],['details',I.info],['genre',I.tag],['release',I.cal],['similar',I.layers],['platform',I.tv]];
   function openMenu(){
-    openPop($('[data-act="menu"]',el),ORDER.map(([k])=>({k,t:O[k].t})),k=>{
-      O[k].open();
-      const w=sheets[sheets.length-1];
-      if(w)w._reopen=st=>{
-        O[k].open();
-        const nw=sheets[sheets.length-1];
-        if(nw){
-          nw.classList.add('inst','on');
-          if(st)[0,40,150,450].forEach(ms=>setTimeout(()=>{const b=nw.querySelector('.lgp-b');if(b)b.scrollTop=st;},ms));
-        }
-      };
-    });
+    openPop($('[data-act="menu"]',el),ORDER.map(([k])=>({k,t:O[k].t})),k=>O[k].open());
   }
 
   /* ---- poster / backdrop override ---- */
@@ -1760,9 +1760,9 @@ async function renderTitle(el,kind,id){
   };
   async function openArt(mode){
     const isP=mode==='p',key=it.key,def=isP?d.poster_path:d.backdrop_path;
-    const tabs=isP?[['pop','Popular'],['tmdb','TMDB'],['apple','Apple'],['tvmaze','TVmaze'],['more','More']]:[['pop','Popular'],['tmdb','All'],['tvmaze','TVmaze']];
-    const w=openSheet(`<div class="lgp-h"><button class="ibtn" id="ar-x" aria-label="Close">${I.xx}</button><h3>${isP?'Change Poster':'Change Backdrop'}</h3><button class="ibtn" id="ar-ok" aria-label="Apply">${I.check}</button></div><div class="art-tabs" id="ar-t"></div><div class="lgp-b sb" id="ar-b">${spin}</div><div class="art-ft"><p>${isP?'Posters are sourced from TMDB, Apple and TVmaze':'Backdrops are sourced from TMDB and TVmaze'}, and appear for you based on settings.</p><button class="art-rs" id="ar-r">Reset ${isP?'poster':'backdrop'}</button></div>`,'fullpg');
-    const src={pop:[],tmdb:[],apple:[],tvmaze:[],more:[]},seen={pop:new Set(),tmdb:new Set(),apple:new Set(),tvmaze:new Set(),more:new Set()};
+    const tabs=isP?[['pop','Popular'],['tmdb','TMDB'],['apple','Apple'],['tvmaze','TVmaze'],['poster','Posteritati'],['more','More']]:[['pop','Popular'],['tmdb','All'],['tvmaze','TVmaze'],['poster','Posteritati']];
+    const w=openSheet(`<div class="lgp-h"><button class="ibtn" id="ar-x" aria-label="Close">${I.xx}</button><h3>${isP?'Change Poster':'Change Backdrop'}</h3><button class="ibtn" id="ar-ok" aria-label="Apply">${I.check}</button></div><div class="art-tabs" id="ar-t"></div><div class="lgp-b sb" id="ar-b">${spin}</div><div class="art-ft"><p>${isP?'Posters are sourced from TMDB, Apple, TVmaze and Posteritati':'Backdrops are sourced from TMDB, TVmaze and Posteritati'}, and appear for you based on settings.</p><button class="art-rs" id="ar-r">Reset ${isP?'poster':'backdrop'}</button></div>`,'fullpg');
+    const src={pop:[],tmdb:[],apple:[],tvmaze:[],poster:[],more:[]},seen={pop:new Set(),tmdb:new Set(),apple:new Set(),tvmaze:new Set(),poster:new Set(),more:new Set()};
     const add=(t,arr)=>arr.forEach(x=>{if(x.file_path&&!seen[t].has(x.file_path)){seen[t].add(x.file_path);src[t].push(x);}});
     let tab='pop',sel=artOf()[mode]||def,loading=true;
     const drawTabs=()=>{
@@ -1813,13 +1813,35 @@ async function renderTitle(el,kind,id){
     }
     loading=false;if(!w.isConnected)return;draw();
     loading=true;
+    const pst=getPosteritati(it).then(a=>{add('poster',a);if(w.isConnected)draw();}).catch(()=>{});
     try{const ex=await extArt(kind,it);if(isP){add('apple',kind==='movie'?ex.p:[]);add('tvmaze',kind==='tv'?ex.p:[]);}else add('tvmaze',ex.b);}catch(_){}
+    await pst;
     loading=false;if(w.isConnected)draw();
   }
   async function ext(url){
     const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);
     try{const r=await fetch(url,{signal:c.signal});if(!r.ok)return null;return await r.json();}
     catch(_){return null;}finally{clearTimeout(t);}
+  }
+  /* Posteritati has no public API and builds its listings with JavaScript, so this is best effort:
+     fetch the search page through a CORS proxy and pull every poster image URL found in the response. */
+  async function getPosteritati(it){
+    const title=(it.title||'').trim();if(!title)return [];
+    const ck='pt'+it.key,c=rcGet2(ck);if(c)return c;
+    const url='https://posteritati.com/search?q='+encodeURIComponent(title+(it.year?' '+it.year:''));
+    let html=null;
+    for(const f of [u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?'+encodeURIComponent(u)]){
+      const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
+      try{const r=await fetch(f(url),{signal:ctl.signal});if(r.ok){html=await r.text();if(html)break;}}catch(_){}finally{clearTimeout(t);}
+    }
+    if(!html)return [];
+    html=html.replace(/\\\//g,'/').replace(/&amp;/g,'&');
+    const found=html.match(/https?:\/\/cdn\.posteritati\.com\/posters\/[\w\/\-]+\.jpe?g/g)||[];
+    const byId=new Map();
+    found.forEach(u=>{const id=u.replace(/\/[^\/]*$/,'');if(!byId.has(id)||/-(lg|xl)-/.test(u))byId.set(id,u);});
+    const out=[...byId.values()].slice(0,40).map(u=>({file_path:u}));
+    if(out.length)rcSet2(ck,out);
+    return out;
   }
   async function extArt(kind,it){
     const out={p:[],b:[]},title=(it.title||'').trim(),year=+it.year||0,lt=title.toLowerCase();

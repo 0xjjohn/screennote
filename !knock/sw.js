@@ -1,4 +1,4 @@
-const VERSION = 'screennote-v72';
+const VERSION = 'screennote-v74';
 const SHELL = ['./', './index.html', './manifest.json', './firebase-config.js',
   './icon/icon-192.png', './icon/icon-512.png', './icon/apple-touch-icon.png'];
 
