@@ -799,6 +799,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),
 .search>button{color:#e5e7eb}
 .sbar .sbx{height:48px;padding:0 18px;gap:12px}
 .sbar .sbx svg{width:22px;height:22px}
+.lsh b,.ldt{font-family:"Times New Roman",Times,"Liberation Serif","Nimbus Roman",serif!important}
 .sbar #sfl{width:44px;height:44px;flex:none}
 .sbar #sfl{position:relative}
 .sbar #sfl.on::after{content:'';position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:#fff}
@@ -2010,6 +2011,26 @@ $('#tab-diary').addEventListener('click',e=>{
 
 /* ================= PROFILE ================= */
 let libQ='',libSO=false,libFocus=false;
+const LF={type:'all',sort:'rel',dec:'all'};
+const likeGroups=()=>{
+  const decs=[...new Set(likedItems().map(x=>x.year).filter(Boolean).map(y=>y.slice(0,3)+'0s'))].sort().reverse();
+  return [
+    {k:'sort',t:'Sort by',top:1,d:'rel',o:[['rel','Release date newest'],['relo','Release date oldest'],['recent','Recently liked'],['old','Oldest liked'],['name','Name (A–Z)']]},
+    {k:'type',t:'Film/TV',d:'all',o:[['all','Any'],['movie','Films'],['tv','TV']]},
+    {k:'dec',t:'Decade',d:'all',o:[['all','Any'],...decs.map(y=>[y,y])]}
+  ];
+};
+const likeActive=()=>LF.type!=='all'||LF.sort!=='rel'||LF.dec!=='all';
+const likeList=()=>{
+  let l=likedItems().filter(x=>(LF.type==='all'||x.type===LF.type)&&(LF.dec==='all'||(x.year||'').slice(0,3)+'0s'===LF.dec));
+  const ts=x=>D.likeTs[x.key]||0;
+  if(LF.sort==='rel')l=byYear(l);
+  else if(LF.sort==='relo')l=[...l].sort((a,b)=>(a.year||'9999').localeCompare(b.year||'9999'));
+  else if(LF.sort==='recent')l=[...l].sort((a,b)=>ts(b)-ts(a));
+  else if(LF.sort==='old')l=[...l].sort((a,b)=>ts(a)-ts(b));
+  else if(LF.sort==='name')l=[...l].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  return l;
+};
 const WF={type:'all',sort:'rel',dec:'all'};
 const wlGroups=()=>{
   const decs=[...new Set(D.watchlist.map(x=>x.year).filter(Boolean).map(y=>y.slice(0,3)+'0s'))].sort().reverse();
@@ -2279,6 +2300,7 @@ function renderMe(el,sub){
     else if(e.target.closest('[data-yr]')){yearPop(e.target.closest('[data-yr]'),libF.year,v=>{libF.year=v;draw();});}
     else if(e.target.closest('[data-act="fsearch"]')){libSO=!libSO;if(!libSO)libQ='';libFocus=libSO;draw();}
     else if(e.target.closest('#fsx')){libSO=false;libQ='';draw();}
+    else if(e.target.closest('[data-act="lkfilter"]')){openFilter(likeGroups(),k=>LF[k],(k,v)=>{LF[k]=v;},{done:()=>draw()});}
     else if(e.target.closest('[data-act="wfilter"]')){openFilter(wlGroups(),k=>WF[k],(k,v)=>{WF[k]=v;},{done:()=>draw()});}
     else if(e.target.closest('[data-act="filter"]')){openFilter(filmsGroups(),k=>libF[k],(k,v)=>{libF[k]=v;},{done:()=>draw()});}
     else if(ty){libF.type=ty.dataset.ty;draw();}
@@ -2330,14 +2352,14 @@ function renderMe(el,sub){
       const L=D.lists.find(x=>x.id===sub.slice(4));
       body=L?((L.items.length?`<div class="grid">${byYear(L.items).map(pc).join('')}</div>`:'<div class="empty"><b>This list is empty</b>Add titles from their poster menu.</div>')+'<button class="btn ghost danger" data-dl="1">Delete list</button>'):'<div class="empty"><b>List not found</b></div>';
     }else if(sub==='likes'){
-      const li=likedItems();
-      body=li.length?`<div class="grid">${byYear(li).map(pc).join('')}</div>`:'<div class="empty"><b>No likes yet</b>Tap the heart on any movie.</div>';
+      const li=likeList();
+      body=li.length?`<div class="grid">${li.map(pc).join('')}</div>`:(D.likes.length?'<div class="empty"><b>No matches</b>Try changing the filters.</div>':'<div class="empty"><b>No likes yet</b>Tap the heart on any movie.</div>');
     }else{
       const rv=[...D.logs].filter(l=>l.review).sort(cmpDesc);
       body=rv.length?rv.map(l=>`<div class="rv"><a class="dpost" href="#/${l.item.type}/${l.item.id}">${posterImg(l.item.poster,l.item.title,'w154')}</a><div style="flex:1;min-width:0"><b>${esc(l.item.title)}</b> <small style="color:var(--mut)">${esc(l.item.year)}</small><div class="dmeta" style="margin-top:2px">${l.rating?starsHTML(l.rating):''}<small>${fmtDate(l.date)}</small></div>${l.spoiler?`<div class="spw" data-sp><div class="spt">Contains spoilers<small>Tap to read</small></div><p>${esc(l.review)}</p></div>`:`<p>${esc(l.review)}</p>`}</div><button class="ibtn" data-edit="${l.id}" aria-label="Edit">${I.edit}</button></div>`).join(''):'<div class="empty"><b>No reviews yet</b>Write a review on any movie and it will show up here.</div>';
     }
     const LL=isList?D.lists.find(x=>x.id===sub.slice(4)):null;
-    el.innerHTML=sub==='films'?`${backBtn}<button class="back mb s2" data-act="fsearch" aria-label="Search">${I.search}</button><button class="back mb" data-act="filter" aria-label="Filter">${I.filter}</button>${body}`:`${backBtn}${sub==='watchlist'?`<button class="back mb${wlActive()?' on':''}" data-act="wfilter" aria-label="Filter">${I.filter}</button>`:''}<div class="lh">${isList?esc(LL?LL.name:'List'):ME_T[sub]}</div>${body}`;
+    el.innerHTML=sub==='films'?`${backBtn}<button class="back mb s2" data-act="fsearch" aria-label="Search">${I.search}</button><button class="back mb" data-act="filter" aria-label="Filter">${I.filter}</button>${body}`:`${backBtn}${sub==='watchlist'?`<button class="back mb${wlActive()?' on':''}" data-act="wfilter" aria-label="Filter">${I.filter}</button>`:''}${sub==='likes'?`<button class="back mb${likeActive()?' on':''}" data-act="lkfilter" aria-label="Filter">${I.filter}</button>`:''}<div class="lh">${isList?esc(LL?LL.name:'List'):ME_T[sub]}</div>${body}`;
     markSeen(el);
     if(sub==='films')watchMore();
     if(sub==='films'&&libSO&&libFocus){libFocus=false;const fi=$('#fsi',el);if(fi)fi.focus();}
