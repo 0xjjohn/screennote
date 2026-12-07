@@ -525,16 +525,18 @@ a.opt{color:inherit}
 .sheet.fullpg .lgp-b textarea{flex:1;min-height:140px;width:100%;margin:0;background:none;border:0;border-radius:0;padding:16px;font-size:17.5px;line-height:1.5;color:var(--text)}
 .sheet.fullpg .lgp-b textarea::placeholder{color:var(--mut)}
 .lgp-del{flex:none;padding:14px 16px calc(14px + var(--safe));color:#f87171;font-size:13px;font-weight:500;text-align:left}
-.en-top{display:flex;gap:16px;justify-content:space-between;padding:calc(18px) 16px 16px}
-.en-l{flex:1;min-width:0}
+.en-top{display:flow-root;padding:18px 16px 16px}
+.en-l{min-width:0}
 .en-l h2{font-size:20.5px;font-weight:700;line-height:1.25}
 .en-l h2 span{font-size:14px;font-weight:400;color:var(--mut);margin-left:4px}
 .en-l .stars{font-size:20.5px;margin-top:16px;gap:1px}
 .en-l .hv{color:#ff8000;margin-left:10px;display:inline-flex;vertical-align:middle}
 .en-l .hv svg{width:18px;height:18px;fill:currentColor}
 .en-d{margin-top:16px;color:var(--mut);font-size:12.5px}
-.en-p{flex:none;width:30%;max-width:130px;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--card2);border:1px solid #262626;align-self:flex-start}
+.en-p{float:right;display:block;width:30%;max-width:130px;margin:0 0 12px 16px;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--card2);border:1px solid #262626}
 .en-p img{width:100%;height:100%;object-fit:cover}
+.en-top .en-r,.en-top .spw{padding:0}
+.en-top>.en-r,.en-top>.spw{margin-top:18px}
 .en-r{padding:6px 16px 10px;font-size:17.5px;line-height:1.55;color:#d4d4d4;white-space:pre-wrap;word-break:break-word}
 .lg-h{display:flex;gap:12px;align-items:center;padding:0 16px 6px}
 .lg-p{width:50px;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--card2);flex:none}
@@ -1018,6 +1020,7 @@ let toastT;
 function toast(m){}
 const iu=(sz,p)=>/^https?:/.test(p)?p:IMG+sz+p;
 const posterImg=(p,t,sz)=>p?`<img loading="lazy" src="${iu(sz||'w342',p)}" alt="${esc(t)}">`:`<div class="noimg">${esc(t)}</div>`;
+const OMDB_KEY='';
 const rcGet2=k=>{try{const o=JSON.parse(localStorage.getItem('kadr_rc')||'{}'),e=o[k];return e&&Date.now()-e.t<6048e5?e.v:null;}catch(_){return null;}};
 const rcSet2=(k,v)=>{try{const o=JSON.parse(localStorage.getItem('kadr_rc')||'{}');o[k]={t:Date.now(),v};const ks=Object.keys(o);if(ks.length>150)ks.sort((a,b)=>o[a].t-o[b].t).slice(0,40).forEach(x=>delete o[x]);localStorage.setItem('kadr_rc',JSON.stringify(o));}catch(_){}};
 const artP=it=>{const a=D.art&&D.art[it.key];return (a&&a.p)||it.poster;};
@@ -1426,8 +1429,9 @@ function openEntry(id){
   const w=openSheet(`
     <div class="lgp-h"><button class="ibtn" id="en-x" aria-label="Back">${I.arrow}</button><h3></h3><button class="ibtn" id="en-ed" aria-label="Options">${I.dots}</button></div>
     <div class="lgp-b">
-      <div class="en-top"><div class="en-l"><h2>${esc(it.title)}<span>${esc(it.year)}</span></h2>${l.rating?starsHTML(l.rating):''}${liked(it.key)?`<span class="hv">${I.heart}</span>`:''}${l.nd?'':`<div class="en-d">Watched ${esc(fmtLong(l.date))}</div>`}</div><a class="en-p" href="#/${it.type}/${it.id}">${posterImg(it.poster,it.title,'w342')}</a></div>
+      <div class="en-top"><a class="en-p" href="#/${it.type}/${it.id}">${posterImg(it.poster,it.title,'w342')}</a><div class="en-l"><h2>${esc(it.title)}<span>${esc(it.year)}</span></h2>${l.rating?starsHTML(l.rating):''}${liked(it.key)?`<span class="hv">${I.heart}</span>`:''}${l.nd?'':`<div class="en-d">Watched ${esc(fmtLong(l.date))}</div>`}</div>
       ${l.review?(l.spoiler?`<div class="spw" data-sp><div class="spt">Contains spoilers<small>Tap to read</small></div><p class="en-r" dir="auto">${esc(l.review)}</p></div>`:`<p class="en-r" dir="auto">${esc(l.review)}</p>`):''}
+      </div>
       ${l.review&&!l.nd&&l.reviewAt&&l.reviewAt!==l.date?`<div class="en-ed">Edited on ${esc(fmtDate(l.reviewAt))}</div>`:''}
     </div>`,'fullpg');
   $('#en-x',w).onclick=closeTop;
@@ -1682,7 +1686,7 @@ async function renderTitle(el,kind,id){
     </div>
     ${d.tagline?`<p class="tag" dir="auto">${esc(d.tagline)}</p>`:''}
     <div class="ovw"><p class="ov cl4" dir="auto">${esc(d.overview||'No synopsis available.')}</p>${(d.overview||'').length>170?`<button class="odots" data-act="ov" aria-label="More"><i></i><i></i><i></i></button>`:''}</div>
-    ${d.vote_count?`<div class="blk rblk"><div class="lab">Ratings</div><div class="rh"><span class="rs1">★</span><div class="rbars">${ratingDist(va).map(v=>`<span><i style="height:${v<.04?0:Math.max(6,v*100)}%"></i></span>`).join('')}</div><div class="r5"><b>${(va/2).toFixed(1)}</b><span>★★★★★</span></div></div></div>`:''}
+    <div class="blk rblk" id="rblk" hidden></div>
     <div class="ua"></div>`;
 
   /* ---- user actions ---- */
@@ -1832,6 +1836,29 @@ async function renderTitle(el,kind,id){
     try{const ex=await extArt(kind,it);if(isP)add('apple',ex.p);}catch(_){}
     await pst;
     loading=false;if(w.isConnected)draw();
+  }
+  /* Ratings block: IMDb score (0-10) divided by 2, cut to one decimal (4.15 -> 4.1) */
+  const star5=v=>(Math.floor(v/2*10+1e-6)/10).toFixed(1);
+  const paintRat=v=>{
+    const bx=$('#rblk',el);if(!bx||!v)return;
+    bx.innerHTML=`<div class="lab">Ratings</div><div class="rh"><span class="rs1">★</span><div class="rbars">${ratingDist(v).map(x=>`<span><i style="height:${x<.04?0:Math.max(6,x*100)}%"></i></span>`).join('')}</div><div class="r5"><b>${star5(v)}</b><span>★★★★★</span></div></div>`;
+    bx.hidden=false;
+  };
+  async function imdbScore(id){
+    if(!id)return null;
+    const ck='imdb'+id,c=rcGet2(ck);if(c)return c;
+    let v=0;
+    let key='';try{key=(typeof OMDB_KEY==='string'&&OMDB_KEY)||localStorage.getItem('kadr_omdb')||'';}catch(_){}
+    if(key){const j=await ext('https://www.omdbapi.com/?apikey='+encodeURIComponent(key)+'&i='+id);v=parseFloat(j&&j.imdbRating)||0;}
+    if(!v){const j=await ext('https://api.imdbapi.dev/titles/'+id);v=+(j&&j.rating&&j.rating.aggregateRating)||0;}
+    if(v>0&&v<=10){rcSet2(ck,v);return v;}
+    return null;
+  }
+  {
+    const imdbId=d.imdb_id||(d.external_ids&&d.external_ids.imdb_id)||'';
+    const cached=imdbId?rcGet2('imdb'+imdbId):null;
+    if(cached)paintRat(cached);
+    else imdbScore(imdbId).then(v=>{if(!el.isConnected)return;paintRat(v||(d.vote_count?va:0));}).catch(()=>{if(d.vote_count)paintRat(va);});
   }
   async function ext(url){
     const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);
